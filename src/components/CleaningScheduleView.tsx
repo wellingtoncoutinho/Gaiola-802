@@ -275,7 +275,7 @@ export const CleaningScheduleView: React.FC<CleaningScheduleViewProps> = ({
               <span>
                 {currentWeekDuty.whatsappSent
                   ? `✓ Lembrete disparado às ${new Date(currentWeekDuty.whatsappSentAt || '').toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
-                  : 'Disparo agendado para sexta-feira às 10h'}
+                  : 'Disparo agendado para sexta-feira às 10h e 18h (se pendente)'}
               </span>
               {currentWeekDuty.confirmed && currentWeekDuty.confirmedAt && (
                 <span className="text-emerald-600 dark:text-emerald-400 font-medium">

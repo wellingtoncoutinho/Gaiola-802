@@ -140,7 +140,7 @@ export const TrashScheduleView: React.FC<TrashScheduleViewProps> = ({
                 Escala do Lixo · Gaiola 802
               </h2>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
-                Seg a Sex às 10h
+                Seg a Sex às 10h e 18h
               </span>
             </div>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -255,7 +255,7 @@ export const TrashScheduleView: React.FC<TrashScheduleViewProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1">
                   <MessageCircle className="w-3.5 h-3.5 text-emerald-500" />
-                  Notificação no WhatsApp (10h)
+                  Notificação no WhatsApp (10h / 18h)
                 </span>
                 <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
                   {duty.phone ? duty.phone.replace(/(\d{2})(\d{2})(\d{5})(\d{4})/, '+$1 ($2) $3-$4') : 'Sem telefone cadastrado'}
@@ -291,7 +291,7 @@ export const TrashScheduleView: React.FC<TrashScheduleViewProps> = ({
                 <span>
                   {duty.record?.whatsappSent
                     ? `✓ Notificação disparada às ${new Date(duty.record.whatsappSentAt || '').toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
-                    : 'Aviso programado automaticamente para 10h'}
+                    : 'Avisos automáticos às 10h e 18h (se pendente)'}
                 </span>
                 {duty.isConfirmed && duty.confirmedAt && (
                   <span className="text-emerald-600 dark:text-emerald-400 font-medium">
@@ -424,7 +424,7 @@ export const TrashScheduleView: React.FC<TrashScheduleViewProps> = ({
         </div>
         <ul className="list-disc pl-5 space-y-1 text-[11px] leading-relaxed">
           <li>
-            <strong>Horário oficial:</strong> Toda segunda a sexta às 10:00 da manhã, o sistema envia a mensagem automática pelo WhatsApp com o botão nativo <em>"Confirmar retirada"</em> para a pessoa do quarto escalado.
+            <strong>Horário oficial:</strong> Toda segunda a sexta às 10:00 da manhã, o sistema envia a mensagem automática pelo WhatsApp com o botão nativo <em>"Confirmar retirada"</em> para a pessoa do quarto escalado. Se a retirada ainda não tiver sido confirmada (pelo WhatsApp ou no aplicativo), um segundo lembrete é enviado às 18:00.
           </li>
           <li>
             <strong>Confirmação em 1 clique:</strong> Ao tocar no botão direto no WhatsApp ou no botão acima, o status atualiza imediatamente para toda a casa em tempo real (sem precisar abrir link externo).

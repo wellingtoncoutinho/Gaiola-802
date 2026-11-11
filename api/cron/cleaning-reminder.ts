@@ -31,11 +31,18 @@ function getISOWeekNumber(d: Date): number {
 
 export default async function handler(req: any, res: any) {
   try {
+    const url = new URL(req.url || '/', 'http://localhost');
+    const periodParam = url.searchParams.get('period');
+    const forceSend = url.searchParams.get('force') === 'true';
+
     const today = new Date();
     const brazilTimeStr = today.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' });
     const brazilDate = new Date(brazilTimeStr);
 
     const weekday = brazilDate.getDay();
+    const brazilHour = brazilDate.getHours();
+    const isEvening = periodParam === 'evening' || (!periodParam && brazilHour >= 17);
+
     // Only send on Friday (5)
     if (weekday !== 5) {
       return sendResponse(res, 200, {
@@ -52,15 +59,62 @@ export default async function handler(req: any, res: any) {
     const chores = await getChoresFromBlob();
     const existing = chores.cleaningRecords[weekId];
 
+    const rotationIndex = Math.abs((weekNumber + (chores.rotationOffset || 0)) % CLEANING_ROOMS.length);
+    const assigned = CLEANING_ROOMS[rotationIndex];
+
+    // If already confirmed in the app or via WhatsApp button, do not send at 18:00 (or 10:00)
     if (existing?.confirmed) {
       return sendResponse(res, 200, {
         status: 'already_confirmed',
-        message: `A manutenção de limpeza da semana (${weekId}) já foi confirmada.`,
+        period: isEvening ? 'evening' : 'morning',
+        message: `A manutenção de limpeza da semana (${weekId}) já foi confirmada por ${existing.confirmedBy || assigned.name}. Nenhum lembrete adicional enviado.`,
       });
     }
 
-    const rotationIndex = Math.abs((weekNumber + (chores.rotationOffset || 0)) % CLEANING_ROOMS.length);
-    const assigned = CLEANING_ROOMS[rotationIndex];
+    // Prevent duplicate dispatches within the same window (morning 10:00 vs evening 18:00)
+    if (!forceSend && existing) {
+      const wasMorningSent = Boolean(
+        existing.morningSent ||
+          (existing.whatsappSent &&
+            existing.whatsappSentAt &&
+            (() => {
+              const sentBr = new Date(
+                new Date(existing.whatsappSentAt).toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' })
+              );
+              return sentBr.getHours() < 17;
+            })())
+      );
+
+      const wasEveningSent = Boolean(
+        existing.eveningSent ||
+          (existing.whatsappSent &&
+            existing.whatsappSentAt &&
+            (() => {
+              const sentBr = new Date(
+                new Date(existing.whatsappSentAt).toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' })
+              );
+              return sentBr.getHours() >= 17;
+            })())
+      );
+
+      if (!isEvening && wasMorningSent) {
+        return sendResponse(res, 200, {
+          status: 'already_sent_morning',
+          period: 'morning',
+          weekId,
+          message: `O lembrete das 10:00 da manutenção de limpeza (${weekId}) já foi enviado para ${assigned.name}. Disparo duplicado bloqueado.`,
+        });
+      }
+
+      if (isEvening && wasEveningSent) {
+        return sendResponse(res, 200, {
+          status: 'already_sent_evening',
+          period: 'evening',
+          weekId,
+          message: `O lembrete das 18:00 da manutenção de limpeza (${weekId}) já foi enviado para ${assigned.name}. Disparo duplicado bloqueado.`,
+        });
+      }
+    }
 
     const phone = chores.phones[assigned.moradorId] || '';
     let cleanPhone = phone.replace(/[^\d]/g, '');
@@ -206,6 +260,9 @@ Checklist:
           confirmed: existingRecord.confirmed ?? false,
           whatsappSent: true,
           whatsappSentAt: now,
+          ...(isEvening
+            ? { eveningSent: true, eveningSentAt: now }
+            : { morningSent: true, morningSentAt: now }),
         };
         chores.updatedAt = now;
         await saveChoresToBlob(chores);
@@ -214,6 +271,7 @@ Checklist:
 
     return sendResponse(res, 200, {
       status: sentSuccess ? 'sent' : 'scheduled_ready',
+      period: isEvening ? 'evening' : 'morning',
       weekId,
       assigned: assigned.name,
       room: assigned.room,

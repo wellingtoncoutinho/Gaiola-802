@@ -168,7 +168,7 @@ export const RoommatesPhonesModal: React.FC<RoommatesPhonesModalProps> = ({
             <div className="space-y-4">
               <p className="text-zinc-500 dark:text-zinc-400 text-xs">
                 Cadastre o número de WhatsApp com DDD de cada morador. Esse número receberá as mensagens automáticas
-                da <strong>Escala do Lixo</strong> (10h) e da <strong>Manutenção da Limpeza</strong> (Sexta-feira).
+                da <strong>Escala do Lixo</strong> (10h e 18h) e da <strong>Manutenção da Limpeza</strong> (Sexta-feira às 10h e 18h).
               </p>
 
               <div className="space-y-3">
@@ -191,7 +191,7 @@ export const RoommatesPhonesModal: React.FC<RoommatesPhonesModalProps> = ({
                             {m.name}
                           </div>
                           <div className="text-[11px] text-zinc-400">
-                            {m.room} · {m.id === 'pedro' ? 'Segunda' : m.id === 'yan' ? 'Terça' : m.id === 'wellington' ? 'Quarta' : m.id === 'fabio' ? 'Quinta' : 'Sexta'}
+                            {m.room} · {m.id === 'thaciane' ? 'Segunda' : m.id === 'yan' ? 'Terça' : m.id === 'wellington' ? 'Quarta' : m.id === 'fabio' ? 'Quinta' : 'Sexta'}
                           </div>
                         </div>
                       </div>

@@ -44,6 +44,7 @@ export async function getChoresFromBlob(): Promise<ChoresData> {
   try {
     // Add ?download=1 to bypass Vercel Blob Edge CDN cache, ensuring instant fresh read
     const res = await fetch(`${BLOB_URL}?download=1&t=${Date.now()}`, {
+      cache: 'no-store',
       headers: {
         'Cache-Control': 'no-cache, no-store, must-revalidate',
         Pragma: 'no-cache',
@@ -211,17 +212,38 @@ export default async function handler(req: any, res: any) {
 
         const mergedTrash = { ...current.trashRecords };
         for (const [key, val] of Object.entries(incomingTrash)) {
+          const existingRec = mergedTrash[key] || {};
+          const incomingRec = val as any;
+          // Preserve confirmed=true if server already has confirmation so stale client set_all doesn't undo it
+          const keepServerConfirm = existingRec.confirmed && !incomingRec.confirmed;
           mergedTrash[key] = {
-            ...(mergedTrash[key] || {}),
-            ...(val as any),
+            ...existingRec,
+            ...incomingRec,
+            ...(keepServerConfirm
+              ? {
+                  confirmed: true,
+                  confirmedAt: existingRec.confirmedAt,
+                  confirmedBy: existingRec.confirmedBy,
+                }
+              : {}),
           };
         }
 
         const mergedCleaning = { ...current.cleaningRecords };
         for (const [key, val] of Object.entries(incomingCleaning)) {
+          const existingRec = mergedCleaning[key] || {};
+          const incomingRec = val as any;
+          const keepServerConfirm = existingRec.confirmed && !incomingRec.confirmed;
           mergedCleaning[key] = {
-            ...(mergedCleaning[key] || {}),
-            ...(val as any),
+            ...existingRec,
+            ...incomingRec,
+            ...(keepServerConfirm
+              ? {
+                  confirmed: true,
+                  confirmedAt: existingRec.confirmedAt,
+                  confirmedBy: existingRec.confirmedBy,
+                }
+              : {}),
           };
         }
 

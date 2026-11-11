@@ -10,21 +10,28 @@ function sendResponse(res: any, status: number, data: any) {
 }
 
 const TRASH_MAP: Record<number, { room: string; moradorId: string; name: string }> = {
-  1: { room: 'Quarto 1', moradorId: 'pedro', name: 'Pedro' },
+  1: { room: 'Quarto 5', moradorId: 'thaciane', name: 'Thaciane' },
   2: { room: 'Quarto 2', moradorId: 'yan', name: 'Yan' },
   3: { room: 'Quarto 3', moradorId: 'wellington', name: 'Wellington' },
   4: { room: 'Quarto 4 (Suíte)', moradorId: 'fabio', name: 'Fabio' },
-  5: { room: 'Quarto 5', moradorId: 'thaciane', name: 'Thaciane' },
+  5: { room: 'Quarto 1', moradorId: 'pedro', name: 'Pedro' },
 };
 
 export default async function handler(req: any, res: any) {
   try {
+    const url = new URL(req.url || '/', 'http://localhost');
+    const periodParam = url.searchParams.get('period');
+    const forceSend = url.searchParams.get('force') === 'true';
+
     const today = new Date();
     // Brazil timezone (UTC-3)
     const brazilTimeStr = today.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' });
     const brazilDate = new Date(brazilTimeStr);
 
     const weekday = brazilDate.getDay();
+    const brazilHour = brazilDate.getHours();
+    const isEvening = periodParam === 'evening' || (!periodParam && brazilHour >= 17);
+
     const y = brazilDate.getFullYear();
     const m = String(brazilDate.getMonth() + 1).padStart(2, '0');
     const d = String(brazilDate.getDate()).padStart(2, '0');
@@ -46,11 +53,58 @@ export default async function handler(req: any, res: any) {
     const chores = await getChoresFromBlob();
     const existing = chores.trashRecords[dateKey];
 
+    // If already confirmed in the app or via WhatsApp button, do not send (especially at 18:00)
     if (existing?.confirmed) {
       return sendResponse(res, 200, {
         status: 'already_confirmed',
-        message: `O lixo de hoje (${dateKey}) já foi confirmado por ${existing.confirmedBy || assigned.name}.`,
+        period: isEvening ? 'evening' : 'morning',
+        message: `O lixo de hoje (${dateKey}) já foi confirmado por ${existing.confirmedBy || assigned.name}. Nenhum lembrete adicional enviado.`,
       });
+    }
+
+    // Prevent duplicate dispatches within the same window (e.g. 10:00 and 10:40)
+    if (!forceSend && existing) {
+      const wasMorningSent = Boolean(
+        existing.morningSent ||
+          (existing.whatsappSent &&
+            existing.whatsappSentAt &&
+            (() => {
+              const sentBr = new Date(
+                new Date(existing.whatsappSentAt).toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' })
+              );
+              return sentBr.getHours() < 17;
+            })())
+      );
+
+      const wasEveningSent = Boolean(
+        existing.eveningSent ||
+          (existing.whatsappSent &&
+            existing.whatsappSentAt &&
+            (() => {
+              const sentBr = new Date(
+                new Date(existing.whatsappSentAt).toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' })
+              );
+              return sentBr.getHours() >= 17;
+            })())
+      );
+
+      if (!isEvening && wasMorningSent) {
+        return sendResponse(res, 200, {
+          status: 'already_sent_morning',
+          period: 'morning',
+          date: dateKey,
+          message: `O lembrete das 10:00 de hoje (${dateKey}) já foi enviado para ${assigned.name}. Disparo duplicado bloqueado.`,
+        });
+      }
+
+      if (isEvening && wasEveningSent) {
+        return sendResponse(res, 200, {
+          status: 'already_sent_evening',
+          period: 'evening',
+          date: dateKey,
+          message: `O lembrete das 18:00 de hoje (${dateKey}) já foi enviado para ${assigned.name}. Disparo duplicado bloqueado.`,
+        });
+      }
     }
 
     const phone = chores.phones[assigned.moradorId] || '';
@@ -177,15 +231,18 @@ export default async function handler(req: any, res: any) {
 
       if (sentSuccess) {
         const now = new Date().toISOString();
-        const existing = chores.trashRecords[dateKey] || {};
+        const existingRecord = chores.trashRecords[dateKey] || {};
         chores.trashRecords[dateKey] = {
-          ...existing,
+          ...existingRecord,
           date: dateKey,
           moradorId: assigned.moradorId,
           room: assigned.room,
-          confirmed: existing.confirmed ?? false,
+          confirmed: existingRecord.confirmed ?? false,
           whatsappSent: true,
           whatsappSentAt: now,
+          ...(isEvening
+            ? { eveningSent: true, eveningSentAt: now }
+            : { morningSent: true, morningSentAt: now }),
         };
         chores.updatedAt = now;
         await saveChoresToBlob(chores);
@@ -194,6 +251,7 @@ export default async function handler(req: any, res: any) {
 
     return sendResponse(res, 200, {
       status: sentSuccess ? 'sent' : 'scheduled_ready',
+      period: isEvening ? 'evening' : 'morning',
       date: dateKey,
       assigned: assigned.name,
       room: assigned.room,

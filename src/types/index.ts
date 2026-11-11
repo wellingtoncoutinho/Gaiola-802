@@ -156,6 +156,10 @@ export interface TrashDutyRecord {
   confirmedBy?: string; // Name
   whatsappSent?: boolean;
   whatsappSentAt?: string;
+  morningSent?: boolean;
+  morningSentAt?: string;
+  eveningSent?: boolean;
+  eveningSentAt?: string;
 }
 
 export interface CleaningWeekDuty {
@@ -173,6 +177,10 @@ export interface CleaningWeekDuty {
   notes?: string;
   whatsappSent?: boolean;
   whatsappSentAt?: string;
+  morningSent?: boolean;
+  morningSentAt?: string;
+  eveningSent?: boolean;
+  eveningSentAt?: string;
 }
 
 export interface MetaWhatsAppConfig {

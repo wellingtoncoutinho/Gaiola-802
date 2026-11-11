@@ -2,12 +2,20 @@
   "framework": "vite",
   "crons": [
     {
-      "path": "/api/cron/trash-reminder",
+      "path": "/api/cron/trash-reminder?period=morning",
       "schedule": "0 13 * * 1-5"
     },
     {
-      "path": "/api/cron/cleaning-reminder",
+      "path": "/api/cron/trash-reminder?period=evening",
+      "schedule": "0 21 * * 1-5"
+    },
+    {
+      "path": "/api/cron/cleaning-reminder?period=morning",
       "schedule": "0 13 * * 5"
+    },
+    {
+      "path": "/api/cron/cleaning-reminder?period=evening",
+      "schedule": "0 21 * * 5"
     }
   ],
   "rewrites": [

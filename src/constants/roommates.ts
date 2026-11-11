@@ -76,11 +76,11 @@ export const ROOMMATES: Morador[] = [
 import { TrashDutyRule } from '../types';
 
 export const TRASH_SCHEDULE_RULES: TrashDutyRule[] = [
-  { weekday: 1, weekdayName: 'Segunda-feira', room: 'Quarto 1', defaultMoradorId: 'pedro' },
+  { weekday: 1, weekdayName: 'Segunda-feira', room: 'Quarto 5', defaultMoradorId: 'thaciane' },
   { weekday: 2, weekdayName: 'Terça-feira', room: 'Quarto 2', defaultMoradorId: 'yan' },
   { weekday: 3, weekdayName: 'Quarta-feira', room: 'Quarto 3', defaultMoradorId: 'wellington' },
   { weekday: 4, weekdayName: 'Quinta-feira', room: 'Quarto 4 (Suíte)', defaultMoradorId: 'fabio' },
-  { weekday: 5, weekdayName: 'Sexta-feira', room: 'Quarto 5', defaultMoradorId: 'thaciane' },
+  { weekday: 5, weekdayName: 'Sexta-feira', room: 'Quarto 1', defaultMoradorId: 'pedro' },
 ];
 
 export const CLEANING_ROTATION_ROOMS: { moradorId: import('../types').MoradorId; room: string }[] = [
