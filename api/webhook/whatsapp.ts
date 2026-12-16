@@ -196,6 +196,14 @@ export default async function handler(req: any, res: any) {
         combinedText.includes('faxina concluida') ||
         combinedText.includes('limpei');
 
+      // Check if button click or message confirms PLANTS watering duty
+      const isPlantsConfirm =
+        buttonId.startsWith('CONFIRM_PLANTS_') ||
+        buttonId === 'CONFIRM_PLANTS' ||
+        combinedText.includes('plantas regadas') ||
+        combinedText.includes('reguei as plantas') ||
+        combinedText.includes('reguei');
+
       // Match sender to roommate
       let matchedMorador = ROOMMATES_META.find((m) => {
         const storedPhone = (chores.phones[m.id] || '').replace(/[^\d]/g, '');
@@ -290,12 +298,44 @@ export default async function handler(req: any, res: any) {
           const thankYouText = `🎉 Manutenção de limpeza confirmada! Muito obrigado pelo capricho no apê 802.`;
           await sendReplyMessage(phoneNumberId, accessToken, senderPhone, thankYouText);
         }
+      } else if (isPlantsConfirm) {
+        let dateKey = todayDateKey;
+        if (buttonId.startsWith('CONFIRM_PLANTS_')) {
+          const extracted = buttonId.replace('CONFIRM_PLANTS_', '').trim();
+          if (extracted && extracted.length === 10) dateKey = extracted;
+        }
+
+        if (!chores.plantRecords) {
+          chores.plantRecords = {};
+        }
+        const existing = chores.plantRecords[dateKey] || {};
+
+        const now = new Date().toISOString();
+        chores.plantRecords[dateKey] = {
+          ...existing,
+          date: dateKey,
+          moradorId: existing.moradorId || matchedMorador?.id || 'fabio',
+          room: existing.room || matchedMorador?.room || 'Quarto 4 (Suíte)',
+          confirmed: true,
+          confirmedAt: now,
+          confirmedBy: matchedMorador?.name || senderContactName || 'Fabio',
+          whatsappSent: true,
+        };
+        chores.updatedAt = now;
+        await saveChoresToBlob(chores);
+        updated = true;
+
+        // Instant Free Thank-You Acknowledgment Reply
+        if (accessToken && senderPhone) {
+          const thankYouText = `🌱 Que ótimo! Rega das plantas confirmada com sucesso no sistema da Gaiola 802.`;
+          await sendReplyMessage(phoneNumberId, accessToken, senderPhone, thankYouText);
+        }
       }
 
       return sendJsonResponse(res, 200, {
         status: 'ok',
         updated,
-        type: isTrashConfirm ? 'trash' : isCleaningConfirm ? 'cleaning' : 'none',
+        type: isTrashConfirm ? 'trash' : isCleaningConfirm ? 'cleaning' : isPlantsConfirm ? 'plants' : 'none',
       });
     } catch (err: any) {
       console.error('[WhatsApp Webhook Handler Error]:', err);

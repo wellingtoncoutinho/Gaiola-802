@@ -16,6 +16,10 @@
     {
       "path": "/api/cron/cleaning-reminder?period=evening",
       "schedule": "0 21 * * 5"
+    },
+    {
+      "path": "/api/cron/plants-reminder",
+      "schedule": "0 22 * * 3"
     }
   ],
   "rewrites": [

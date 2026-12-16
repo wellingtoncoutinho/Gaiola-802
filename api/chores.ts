@@ -6,6 +6,7 @@ interface ChoresData {
   phones: Record<string, string>;
   trashRecords: Record<string, any>;
   cleaningRecords: Record<string, any>;
+  plantRecords?: Record<string, any>;
   metaConfig: {
     phoneNumberId?: string;
     accessToken?: string;
@@ -27,6 +28,7 @@ const DEFAULT_CHORES_DATA: ChoresData = {
   },
   trashRecords: {},
   cleaningRecords: {},
+  plantRecords: {},
   metaConfig: {
     phoneNumberId: process.env.META_WA_PHONE_NUMBER_ID || '1261779623696198',
     accessToken: process.env.META_WA_ACCESS_TOKEN || '',
@@ -253,6 +255,10 @@ export default async function handler(req: any, res: any) {
           phones: mergedPhones,
           trashRecords: mergedTrash,
           cleaningRecords: mergedCleaning,
+          plantRecords: {
+            ...(current.plantRecords || {}),
+            ...(body.data.plantRecords || {}),
+          },
           updatedAt: new Date().toISOString(),
         };
         await saveChoresToBlob(updated);
